@@ -85,6 +85,26 @@ async function main(browser) {
   check(await A.getByText('Re-launch a game that failed before AI (edited).').first().isVisible(), 'edited post saved');
   await A.goto(B + '/');
 
+  // Members-only post: visible to members, hidden from signed-out visitors and search
+  await A.fill('textarea[name=body]', 'Members only plan for the table.');
+  await A.selectOption('select[name=audience]', 'members');
+  await A.click('button:has-text("Post")');
+  await A.waitForTimeout(400); await A.waitForLoadState('networkidle');
+  check(await A.getByText('Members only plan for the table.').isVisible(), 'members-only post visible to the author');
+  check(await A.locator('.badge.members').first().isVisible(), 'members-only badge shown');
+  check(await A.locator('.badge.founder').first().isVisible(), 'founder badge on the admin\'s posts');
+  const privHref = await A.locator('article.post', { hasText: 'Members only plan for the table.' }).locator('a[href^="/p/"]').first().getAttribute('href');
+  const anonCtx = await browser.newContext();
+  const anon = settled(await anonCtx.newPage());
+  await anon.goto(B + '/explore');
+  check(await anon.getByText('Latest at the tables').isVisible() && await anon.getByText('Re-launch a game that failed before AI (edited).').first().isVisible(), 'explore opens on all posts for a new visitor');
+  check(await anon.getByText('Members only plan for the table.').count() === 0, 'members-only post hidden from visitors');
+  await anon.goto(B + privHref);
+  check(await anon.getByText('This post is for members').isVisible(), 'members-only link asks visitors to sign in');
+  const sm = await (await anon.request.get(B + '/sitemap.xml')).text();
+  check(!sm.includes(privHref), 'members-only post kept out of the sitemap');
+  await anonCtx.close();
+
   // Start project
   await A.click('text=Start a project →');
   await A.fill('input[name=title]', 'Second Life for a Lost Game');

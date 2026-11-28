@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { User } from '@/lib/auth';
+import { isFounderHandle, type User } from '@/lib/auth';
 import type { PostRow } from '@/lib/queries';
 import { createPost, toggleCheer, toggleInterest, reportContent } from '@/app/actions';
 import { timeAgo, domainOf, KIND_LABEL, STAGE_LABEL, QUIET_DAYS, daysSince } from '@/lib/format';
@@ -58,7 +58,9 @@ export function PostCard({ post, me, back, full = false, inProject = false }: { 
       <div className="meta">
         {post.avatar_url && <img className="avatar" src={post.avatar_url} alt="" />}
         <Link className="who" href={`/u/${post.handle}`}>@{post.handle}</Link>
+        {isFounderHandle(post.handle) && <span className="badge founder" title="Runs Corner Table">Founder</span>}
         {showKind && <KindBadge kind={post.kind} />}
+        {post.audience === 'members' && <span className="badge members" title="Only signed-in members can see this">🔒 Members</span>}
         {!inProject && post.project_id && post.project_title && (
           <span className="chip">in <Link href={`/projects/${post.project_id}`}>{post.project_title}</Link></span>
         )}
@@ -66,6 +68,7 @@ export function PostCard({ post, me, back, full = false, inProject = false }: { 
         <Link href={`/p/${post.id}`} className="muted" title={new Date(post.created_at).toUTCString()}>
           {timeAgo(post.created_at)}
         </Link>
+        {full && <time className="small posted" dateTime={post.created_at}>· posted {new Date(post.created_at).toISOString().slice(0, 10)}</time>}
         {post.updated_at !== post.created_at && full && <span className="small">(edited)</span>}
       </div>
       <div className={`body${long ? ' clamp' : ''}`}><BodyText text={post.body} /></div>
@@ -185,6 +188,12 @@ export function Composer({ me, back, projectId, canUpdate, placeholder }: Compos
             <option key={v} value={v}>{l}</option>
           ))}
         </select>
+        {!projectId && (
+          <select name="audience" aria-label="Who can see this" defaultValue="public">
+            <option value="public">🌐 Everyone</option>
+            <option value="members">🔒 Members only</option>
+          </select>
+        )}
         <input className="grow" type="url" name="link_url" placeholder="https:// link (optional)" aria-label="Link (optional)" />
         <button type="submit">Post</button>
       </div>

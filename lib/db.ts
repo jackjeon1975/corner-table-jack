@@ -72,9 +72,10 @@ const ADDITIVE_SCHEMA = `
   ALTER TABLE posts ADD COLUMN IF NOT EXISTS link_desc TEXT;
   ALTER TABLE posts ADD COLUMN IF NOT EXISTS link_site TEXT;
   CREATE INDEX IF NOT EXISTS posts_kind ON posts (kind, created_at DESC);
+  ALTER TABLE posts ADD COLUMN IF NOT EXISTS audience TEXT NOT NULL DEFAULT 'public';
 `;
 // One marker per batch of ADDITIVE_SCHEMA changes; when all exist, nothing runs.
-const SCHEMA_MARKERS: [string, string][] = [['users', 'digest_sent_at'], ['interests', 'post_id'], ['sessions', 'mfa_at'], ['posts', 'link_site']];
+const SCHEMA_MARKERS: [string, string][] = [['users', 'digest_sent_at'], ['interests', 'post_id'], ['sessions', 'mfa_at'], ['posts', 'link_site'], ['posts', 'audience']];
 const SCHEMA_MARK = `SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = current_schema() AND (${SCHEMA_MARKERS.map(
   ([t, c]) => `(table_name = '${t}' AND column_name = '${c}')`,
 ).join(' OR ')})`;

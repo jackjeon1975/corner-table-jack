@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     `SELECT id, updated_at FROM projects WHERE visibility = 'public' ORDER BY updated_at DESC LIMIT 500`,
   );
   const ideas = await all<{ id: string; updated_at: string }>(
-    `SELECT p.id, p.updated_at FROM posts p WHERE p.kind = 'idea' AND p.visibility = 'public' ORDER BY p.updated_at DESC LIMIT 500`,
+    `SELECT p.id, p.updated_at FROM posts p WHERE p.kind = 'idea' AND p.visibility = 'public' AND p.audience = 'public' ORDER BY p.updated_at DESC LIMIT 500`,
   );
   return [
     { url: `${base}/`, changeFrequency: 'hourly' },

@@ -88,3 +88,11 @@ Copy `.env.example` to `.env.local` and fill in:
 - `/ops` is open to admins only: GitHub accounts listed in `ADMIN_HANDLES`.
 - Google sign-in appears on `/login` once `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (redirect URI `$APP_URL/auth/google/callback`). Production uses the Google Cloud project "Corner Table" (published, basic scopes only).
 - Web Analytics: the layout loads `/_vercel/insights/script.js` on Vercel; enable Analytics on the project and redeploy. (Enabled 2026-11-12, included in the Pro plan.)
+
+## Deploy cost rules
+
+- Vercel builds only `main`. Other branches and preview deploys are skipped by `ignoreCommand` in `vercel.json`.
+- Commits that change only `*.md` or `docs/` skip the build.
+- Put `[skip deploy]` in a commit message to skip that build (use it on in-between commits, then let the last commit build).
+- Run `npm run build` and `npm run test:e2e` locally before pushing. Do not push just to "see if it works".
+- Keep the build machine on Standard; do not enable paid add-ons.

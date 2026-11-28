@@ -1,7 +1,16 @@
 {
-  "regions": ["icn1"],
+  "regions": [
+    "icn1"
+  ],
+  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != main ] || echo \"$VERCEL_GIT_COMMIT_MESSAGE\" | grep -qF \"[skip deploy]\" || git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . \":!*.md\" \":!docs/\"",
   "crons": [
-    { "path": "/api/keepalive", "schedule": "17 0 * * *" },
-    { "path": "/api/digest", "schedule": "23 0 * * 1" }
+    {
+      "path": "/api/keepalive",
+      "schedule": "17 0 * * *"
+    },
+    {
+      "path": "/api/digest",
+      "schedule": "23 0 * * 1"
+    }
   ]
 }

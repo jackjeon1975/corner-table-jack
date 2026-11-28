@@ -14,6 +14,7 @@ export type PostRow = {
   offer: string | null;
   seek: string | null;
   visibility: string;
+  audience: string;
   created_at: string;
   updated_at: string;
   handle: string;
@@ -44,6 +45,8 @@ const POST_SELECT = `
 
 // One public rule for feed, search, project pages and direct links.
 const PUBLIC = `p.visibility = 'public' AND (p.project_id IS NULL OR pr.visibility = 'public')`;
+/** Visitors who are not signed in only see posts shared with everyone; members also see members-only posts. */
+const seen = (me: User | null | string) => (me ? PUBLIC : `${PUBLIC} AND p.audience = 'public'`);
 
 export const PAGE_SIZE = 20;
 
@@ -63,14 +66,14 @@ export async function feed(opts: { me: User | null; tab: 'latest' | 'following';
   const me = opts.me?.id ?? '';
   if (opts.tab === 'following') {
     return all<PostRow>(
-      `${POST_SELECT} WHERE ${PUBLIC}
+      `${POST_SELECT} WHERE ${seen(me)}
         AND p.project_id IN (SELECT project_id FROM follows WHERE user_id = ?)${c.sql}
        ORDER BY p.created_at DESC, p.id DESC LIMIT ?`,
       me, me, me, ...c.params, PAGE_SIZE,
     );
   }
   return all<PostRow>(
-    `${POST_SELECT} WHERE ${PUBLIC}${c.sql} ORDER BY p.created_at DESC, p.id DESC LIMIT ?`,
+    `${POST_SELECT} WHERE ${seen(me)}${c.sql} ORDER BY p.created_at DESC, p.id DESC LIMIT ?`,
     me, me, ...c.params, PAGE_SIZE,
   );
 }
@@ -79,7 +82,7 @@ export async function projectPosts(projectId: string, me: User | null, kinds?: s
   const c = cursorClause(before);
   const kindSql = kinds?.length ? ` AND p.kind IN (${kinds.map(() => '?').join(',')})` : '';
   return all<PostRow>(
-    `${POST_SELECT} WHERE ${PUBLIC} AND (p.project_id = ? OR p.id = (SELECT origin_post_id FROM projects WHERE id = ?))${kindSql}${c.sql}
+    `${POST_SELECT} WHERE ${seen(me)} AND (p.project_id = ? OR p.id = (SELECT origin_post_id FROM projects WHERE id = ?))${kindSql}${c.sql}
      ORDER BY p.created_at DESC, p.id DESC LIMIT ?`,
     me?.id ?? '', me?.id ?? '', projectId, projectId, ...(kinds ?? []), ...c.params, PAGE_SIZE,
   );
@@ -88,7 +91,7 @@ export async function projectPosts(projectId: string, me: User | null, kinds?: s
 export async function userPosts(userId: string, me: User | null, before?: string): Promise<PostRow[]> {
   const c = cursorClause(before);
   return all<PostRow>(
-    `${POST_SELECT} WHERE ${PUBLIC} AND p.author_id = ?${c.sql} ORDER BY p.created_at DESC, p.id DESC LIMIT ?`,
+    `${POST_SELECT} WHERE ${seen(me)} AND p.author_id = ?${c.sql} ORDER BY p.created_at DESC, p.id DESC LIMIT ?`,
     me?.id ?? '', me?.id ?? '', userId, ...c.params, PAGE_SIZE,
   );
 }
@@ -96,7 +99,7 @@ export async function userPosts(userId: string, me: User | null, before?: string
 export async function searchPosts(q: string, me: User | null): Promise<PostRow[]> {
   const like = `%${q.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
   return all<PostRow>(
-    `${POST_SELECT} WHERE ${PUBLIC} AND p.body ILIKE ? ESCAPE '\\'
+    `${POST_SELECT} WHERE ${seen(me)} AND p.body ILIKE ? ESCAPE '\\'
      ORDER BY p.created_at DESC, p.id DESC LIMIT ?`,
     me?.id ?? '', me?.id ?? '', like, PAGE_SIZE,
   );
@@ -104,7 +107,7 @@ export async function searchPosts(q: string, me: User | null): Promise<PostRow[]
 
 export async function getPost(id: string, me: User | null, includeHidden = false): Promise<PostRow | undefined> {
   return one<PostRow>(
-    `${POST_SELECT} WHERE p.id = ?${includeHidden ? '' : ` AND ${PUBLIC}`}`,
+    `${POST_SELECT} WHERE p.id = ?${includeHidden ? '' : ` AND ${seen(me)}`}`,
     me?.id ?? '', me?.id ?? '', id,
   );
 }
@@ -187,7 +190,7 @@ export async function isMember(projectId: string, userId: string | undefined): P
 /** Ideas nobody has answered yet, newest first — shown on the home page so no idea is left in the void. */
 export async function awaitingReply(me: User | null, limit = 3): Promise<PostRow[]> {
   return all<PostRow>(
-    `${POST_SELECT} WHERE ${PUBLIC} AND p.kind = 'idea'
+    `${POST_SELECT} WHERE ${seen(me)} AND p.kind = 'idea'
        AND NOT EXISTS (SELECT 1 FROM replies r WHERE r.post_id = p.id AND r.visibility = 'public')
        AND NOT EXISTS (SELECT 1 FROM projects sp WHERE sp.origin_post_id = p.id)
      ORDER BY p.created_at DESC, p.id DESC LIMIT ?`,
@@ -232,7 +235,7 @@ export async function popularTopics(limit = 12): Promise<{ tag: string; uses: nu
   return all<{ tag: string; uses: number }>(
     `SELECT LOWER(m[1]) AS tag, COUNT(*)::int AS uses
      FROM posts p, REGEXP_MATCHES(p.body, '#([[:alnum:]_-]{2,30})', 'g') AS m
-     WHERE p.visibility = 'public' AND p.created_at > ?
+     WHERE p.visibility = 'public' AND p.audience = 'public' AND p.created_at > ?
      GROUP BY 1 ORDER BY uses DESC, tag LIMIT ?`,
     since, limit,
   );
@@ -253,7 +256,7 @@ export async function projectStreak(projectId: string): Promise<number> {
 export async function mostWanted(me: User | null, limit = 5): Promise<PostRow[]> {
   const since = new Date(Date.now() - 30 * 86400_000).toISOString();
   return all<PostRow>(
-    `SELECT * FROM (${POST_SELECT} WHERE ${PUBLIC} AND p.kind = 'idea') x
+    `SELECT * FROM (${POST_SELECT} WHERE ${seen(me)} AND p.kind = 'idea') x
      WHERE x.interest_count > 0 AND x.created_at > ?
      ORDER BY x.interest_count DESC, x.created_at DESC LIMIT ?`,
     me?.id ?? '', me?.id ?? '', since, limit,
@@ -263,7 +266,20 @@ export async function mostWanted(me: User | null, limit = 5): Promise<PostRow[]>
 /** Latest public home posts of one kind (partner, ask, idea) for Explore. */
 export async function postsOfKind(kind: string, me: User | null, limit = 30): Promise<PostRow[]> {
   return all<PostRow>(
-    `${POST_SELECT} WHERE ${PUBLIC} AND p.kind = ? AND p.project_id IS NULL ORDER BY p.created_at DESC, p.id DESC LIMIT ?`,
+    `${POST_SELECT} WHERE ${seen(me)} AND p.kind = ? AND p.project_id IS NULL ORDER BY p.created_at DESC, p.id DESC LIMIT ?`,
     me?.id ?? '', me?.id ?? '', kind, limit,
   );
+}
+
+/** Latest home posts of every kind (ideas, partner posts, questions, notes) for the default Explore tab. */
+export async function recentHomePosts(me: User | null, limit = 30): Promise<PostRow[]> {
+  return all<PostRow>(
+    `${POST_SELECT} WHERE ${seen(me)} AND p.project_id IS NULL ORDER BY p.created_at DESC, p.id DESC LIMIT ?`,
+    me?.id ?? '', me?.id ?? '', limit,
+  );
+}
+
+/** True when a post exists but is shared with members only (a signed-out visitor gets a sign-in prompt, not a 404). */
+export async function isMembersOnly(id: string): Promise<boolean> {
+  return Boolean(await one(`SELECT 1 FROM posts WHERE id = ? AND visibility = 'public' AND audience = 'members'`, id));
 }

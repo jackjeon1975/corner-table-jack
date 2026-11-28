@@ -75,6 +75,14 @@ export async function endSession() {
   jar.delete(SESSION_COOKIE);
 }
 
+/** The people who run Corner Table (ADMIN_HANDLES). Their posts get a small Founder badge. */
+export function isFounderHandle(handle: string): boolean {
+  return (process.env.ADMIN_HANDLES || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .includes(handle.toLowerCase());
+}
+
 export function isAdmin(user: User | null): boolean {
   if (!user) return false;
   const list = (process.env.ADMIN_HANDLES || '')

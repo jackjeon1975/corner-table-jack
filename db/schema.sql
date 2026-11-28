@@ -145,6 +145,8 @@ ALTER TABLE posts ADD COLUMN IF NOT EXISTS link_title TEXT;
 ALTER TABLE posts ADD COLUMN IF NOT EXISTS link_desc TEXT;
 ALTER TABLE posts ADD COLUMN IF NOT EXISTS link_site TEXT;
 CREATE INDEX IF NOT EXISTS posts_kind ON posts (kind, created_at DESC);
+-- 'public' = anyone (and search engines); 'members' = only signed-in members.
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS audience TEXT NOT NULL DEFAULT 'public';
 
 CREATE TABLE IF NOT EXISTS interests (
   post_id TEXT NOT NULL REFERENCES posts(id),

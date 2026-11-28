@@ -6,11 +6,12 @@ export function Landing() {
   const google = googleConfigured();
   return (
     <section className="landing" aria-labelledby="landing-title">
-      <p className="eyebrow">For solo founders and side-project builders</p>
+      <p className="eyebrow">For solo founders, side-project builders, and anyone with a half-baked idea</p>
       <h1 id="landing-title">Ideas get a table before they get built.</h1>
       <p className="lead">
         Post the idea you&apos;ve been sitting on <b>before</b> you build it. Get honest questions and risks
         from people who care, find teammates, and build in public with fans cheering you on.
+        Serious ideas and casual talk both belong here — it&apos;s a corner table, after all.
       </p>
       <div className="row cta">
         {google ? (
@@ -24,7 +25,7 @@ export function Landing() {
         <Link className="btn ghost" href="/explore">Look around first</Link>
       </div>
       <p className="trust small muted">
-        Free to join · {google ? 'Sign in with Google or GitHub — we only get your name, email and picture' : 'Only your public GitHub profile is read'} · Everything here is public by design
+        Free to join · {google ? 'Sign in with Google or GitHub — we only get your name, email and picture' : 'Only your public GitHub profile is read'} · Post to everyone, or to members only
       </p>
 
       <h2 className="l-h">Why a table?</h2>
@@ -113,8 +114,25 @@ export function Landing() {
           <p>No. Many ideas start with someone who isn&apos;t. Post the idea, say what you need, and people with the right skills can ask to join.</p>
         </details>
         <details>
-          <summary>Who can see my idea?</summary>
-          <p>Everyone. Corner Table is public by design — that&apos;s how ideas get feedback and fans. Don&apos;t post secrets or anyone&apos;s personal information.</p>
+          <summary>Who can see my idea? What if someone copies it?</summary>
+          <p>
+            You choose for each post. <b>Everyone</b> posts are public and can show up in search — that&apos;s how ideas
+            find feedback and fans. <b>Members only</b> posts are visible only to people who are signed in.
+          </p>
+          <p>
+            Every post shows the date it was posted and keeps a permanent link, so you have a public, dated record that
+            the idea was yours first. Share the problem and the direction; keep the secret sauce — code, customer data,
+            numbers or deals you can&apos;t announce — for private conversations with people you trust. Never post anyone
+            else&apos;s personal information.
+          </p>
+        </details>
+        <details>
+          <summary>Is it only for serious startup ideas?</summary>
+          <p>
+            No. Startup ideas, side projects and founder questions sit next to wild theories, pranks worth pulling off
+            and what you had for lunch. Half the good ideas in the world started as small talk at a corner table. One
+            rule: nothing that bullies or hates on anyone.
+          </p>
         </details>
         <details>
           <summary>{google ? 'Google or GitHub?' : 'Why sign in with GitHub?'}</summary>

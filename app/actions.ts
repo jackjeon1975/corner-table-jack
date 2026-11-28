@@ -126,11 +126,13 @@ export async function createPost(fd: FormData) {
   const seek = kind === 'partner' ? str(fd, 'seek').slice(0, 120) || null : null;
   if (kind === 'partner' && !seek) fail(back, 'Say who you are looking for (e.g. a marketer, a designer).');
 
+  const audience = str(fd, 'audience') === 'members' ? 'members' : 'public';
+
   const t = now();
   const id = newId();
   await run(
-    `INSERT INTO posts (id, author_id, project_id, kind, body, link_url, offer, seek, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    id, user.id, projectId, kind, body, link, offer, seek, t, t,
+    `INSERT INTO posts (id, author_id, project_id, kind, body, link_url, offer, seek, audience, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id, user.id, projectId, kind, body, link, offer, seek, audience, t, t,
   );
   if (link) after(() => savePreview(id, link));
   if (projectId && kind === 'update') await touchProject(projectId);
@@ -145,13 +147,14 @@ export async function editPost(fd: FormData) {
   if (!post || post.visibility !== 'public' || post.author_id !== user.id) fail(back, 'You can only edit your own posts.');
   const body = text(fd, 'body', back, 'Post');
   const link = optionalLink(fd, back);
+  const audience = str(fd, 'audience') === 'members' ? 'members' : 'public';
   await run(
-    `UPDATE posts SET body = ?, link_url = ?, updated_at = ?,
+    `UPDATE posts SET body = ?, link_url = ?, audience = ?, updated_at = ?,
        link_title = CASE WHEN link_url IS NOT DISTINCT FROM ? THEN link_title END,
        link_desc = CASE WHEN link_url IS NOT DISTINCT FROM ? THEN link_desc END,
        link_site = CASE WHEN link_url IS NOT DISTINCT FROM ? THEN link_site END
      WHERE id = ?`,
-    body, link, now(), link, link, link, id,
+    body, link, audience, now(), link, link, link, id,
   );
   if (link) after(() => savePreview(id, link));
   redirect(back);

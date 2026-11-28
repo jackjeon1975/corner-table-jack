@@ -265,3 +265,8 @@ html.nav-busy main { opacity: 0.6; transition: opacity 0.15s ease 0.1s; }
 .edit-box { flex-basis: 100%; }
 .edit-box > summary { color: var(--accent); font-size: 14px; font-weight: 600; padding: 6px 0; }
 .edit-box textarea { min-height: 320px; }
+
+/* ---------- founder / members-only badges ---------- */
+.badge.founder { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.badge.members { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+.meta .posted { color: var(--muted); }

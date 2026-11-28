@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { currentUser } from '@/lib/auth';
 import { all } from '@/lib/db';
-import { getPost } from '@/lib/queries';
+import { getPost, isMembersOnly } from '@/lib/queries';
 import { timeAgo } from '@/lib/format';
 import { Notice, PostCard, ReportButton } from '@/components/ui';
 import { ShareBar } from '@/components/share';
@@ -32,7 +32,18 @@ export default async function PostPage({ params, searchParams }: Props) {
   const sp = await searchParams;
   const me = await currentUser();
   const post = await getPost(id, me);
-  if (!post) notFound();
+  if (!post) {
+    if (!me && await isMembersOnly(id)) {
+      return (
+        <div className="card" style={{ textAlign: 'center', padding: 28 }}>
+          <h1 style={{ fontSize: 20 }}>🔒 This post is for members</h1>
+          <p className="muted">The author shared it with signed-in members only. Pull up a chair to read it.</p>
+          <Link className="btn" href={`/login?next=${encodeURIComponent(`/p/${id}`)}`}>Sign in to read</Link>
+        </div>
+      );
+    }
+    notFound();
+  }
   const back = `/p/${id}`;
   const replies = await all<{ id: string; author_id: string; body: string; created_at: string; handle: string }>(
     `SELECT r.id, r.author_id, r.body, r.created_at, u.handle FROM replies r JOIN users u ON u.id = r.author_id
@@ -81,6 +92,17 @@ export default async function PostPage({ params, searchParams }: Props) {
               <label htmlFor="edit-body">Text (the first line is the title)</label>
               <textarea id="edit-body" name="body" required defaultValue={post.body} autoFocus={editing} />
               <input type="url" name="link_url" defaultValue={post.link_url ?? ''} placeholder="https:// link (optional)" aria-label="Link" style={{ marginTop: 6 }} />
+              {post.project_id ? (
+                <input type="hidden" name="audience" value="public" />
+              ) : (
+                <>
+                  <label htmlFor="edit-audience">Who can see this</label>
+                  <select id="edit-audience" name="audience" defaultValue={post.audience}>
+                    <option value="public">🌐 Everyone (also search engines)</option>
+                    <option value="members">🔒 Members only (signed-in people)</option>
+                  </select>
+                </>
+              )}
               <div className="row" style={{ marginTop: 8 }}>
                 <button type="submit">Save changes</button>
                 <Link href={`/p/${post.id}`} className="btn ghost">Cancel</Link>
